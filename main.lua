@@ -24,14 +24,14 @@ function Pebble:Init(options)
     options = options or {}
     local uiName = options.Name or "Pebble Hub :3"
     
-    -- Dynamically download modules into runtime memory
+    -- Dynamically download modules from your precise paths
     local Themes = fetchSource("themes.lua") or {}
-    local Animation = fetchSource("animation.lua") or {}
+    local Animation = fetchSource("animations.lua") or {} -- Fixed: animations.lua (plural)
     local Gui = fetchSource("gui.lua") or {}
     local Modules = fetchSource("modules.lua") or {}
     
     if not Gui.CreateBaseWindow then
-        error("[Pebble Fatal] Core GUI engine failed to load.")
+        error("[Pebble Fatal] Core GUI engine failed to load. Check file paths or compilation.")
     end
     
     -- Build the Window interface
