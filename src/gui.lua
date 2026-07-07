@@ -1,47 +1,41 @@
 -- src/gui.lua
 local UserInputService = game:GetService("UserInputService")
-local Animation = require(script.Parent.animation) -- Adjust path based on your environment
-
 local Gui = {}
 
-function Gui:CreateBaseWindow(titleText)
-    -- Core ScreenGui Wrapper
+function Gui:CreateBaseWindow(titleText, Theme, Animation)
     local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "PebbleHub"
+    ScreenGui.Name = "Pebble_Core"
     ScreenGui.ResetOnSpawn = false
     ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     
-    -- Handle Executor Environment Protections smoothly
     if gethui then ScreenGui.Parent = gethui()
     elseif syn and syn.protect_gui then syn.protect_gui(ScreenGui) ScreenGui.Parent = game:GetService("CoreGui")
     else ScreenGui.Parent = game:GetService("CoreGui") end
 
-    -- Glassy Main Window
+    -- Core Window Frame
     local MainWindow = Instance.new("Frame")
     MainWindow.Name = "MainWindow"
-    MainWindow.BackgroundColor3 = Color3.fromRGB(245, 245, 250) -- Soft, smooth white pebble tint
-    MainWindow.BackgroundTransparency = 0.2
+    MainWindow.BackgroundColor3 = Theme.Background
+    MainWindow.BackgroundTransparency = 0.15
     MainWindow.BorderSizePixel = 0
-    MainWindow.Position = UDim2.new(0.5, -225, 0.5, -150)
-    
-    -- Store the target size for the pop-in animation
-    MainWindow:SetAttribute("TargetSize", UDim2.new(0, 450, 0, 300))
+    MainWindow.Position = UDim2.new(0.5, -235, 0.5, -160)
+    MainWindow.Visible = false
     MainWindow.Parent = ScreenGui
 
-    local Corner = Instance.new("UICorner")
-    Corner.CornerRadius = UDim.new(0, 14) -- Perfectly rounded edges like a smooth pebble
-    Corner.Parent = MainWindow
+    local MainCorner = Instance.new("UICorner")
+    MainCorner.CornerRadius = UDim.new(0, 16)
+    MainCorner.Parent = MainWindow
 
     local Border = Instance.new("UIStroke")
     Border.Thickness = 1.5
-    Border.Color = Color3.fromRGB(255, 255, 255)
-    Border.Transparency = 0.3
+    Border.Color = Theme.White
+    Border.Transparency = 0.4
     Border.Parent = MainWindow
 
-    -- Title Bar (OS Vibe)
+    -- Header OS Bar
     local TopBar = Instance.new("Frame")
     TopBar.Name = "TopBar"
-    TopBar.Size = UDim2.new(1, 0, 0, 40)
+    TopBar.Size = UDim2.new(1, 0, 0, 42)
     TopBar.BackgroundTransparency = 1
     TopBar.Parent = MainWindow
 
@@ -49,31 +43,40 @@ function Gui:CreateBaseWindow(titleText)
     Title.Size = UDim2.new(1, -100, 1, 0)
     Title.Position = UDim2.new(0, 16, 0, 0)
     Title.BackgroundTransparency = 1
-    Title.Text = titleText or "Pebble Hub :3"
-    Title.TextColor3 = Color3.fromRGB(70, 70, 85)
-    Title.Font = Enum.Font.FredokaOne
+    Title.Text = titleText
+    Title.TextColor3 = Theme.TextDark
+    Title.Font = Theme.Font
     Title.TextSize = 16
     Title.TextXAlignment = Enum.TextXAlignment.Left
     Title.Parent = TopBar
 
-    -- Modern Content Scrolling List
-    local ContentFrame = Instance.new("ScrollingFrame")
-    ContentFrame.Name = "Content"
-    ContentFrame.Size = UDim2.new(1, -24, 1, -55)
-    ContentFrame.Position = UDim2.new(0, 12, 0, 45)
-    ContentFrame.BackgroundTransparency = 1
-    ContentFrame.BorderSizePixel = 0
-    ContentFrame.ScrollBarThickness = 2
-    ContentFrame.ScrollBarImageColor3 = Color3.fromRGB(180, 180, 200)
-    ContentFrame.Parent = MainWindow
+    -- Sidebar container for navigation tabs
+    local TabSidebar = Instance.new("Frame")
+    TabSidebar.Name = "TabSidebar"
+    TabSidebar.Size = UDim2.new(0, 130, 1, -56)
+    TabSidebar.Position = UDim2.new(0, 12, 0, 46)
+    TabSidebar.BackgroundTransparency = 0.95
+    TabSidebar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    TabSidebar.Parent = MainWindow
 
-    -- UIListLayout: Crucial for making modules stack neatly automatically
-    local Layout = Instance.new("UIListLayout")
-    Layout.SortOrder = Enum.SortOrder.LayoutOrder
-    Layout.Padding = UDim.new(0, 8) -- Spaces out buttons/toggles neatly
-    Layout.Parent = ContentFrame
+    local SideCorner = Instance.new("UICorner")
+    SideCorner.CornerRadius = UDim.new(0, 10)
+    SideCorner.Parent = TabSidebar
 
-    -- Dragging Logic for both PC & Mobile Touch
+    local SideLayout = Instance.new("UIListLayout")
+    SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    SideLayout.Padding = UDim.new(0, 6)
+    SideLayout.Parent = TabSidebar
+
+    -- Outer sheet container holding page frames
+    local ElementsContainer = Instance.new("Frame")
+    ElementsContainer.Name = "ElementsContainer"
+    ElementsContainer.Size = UDim2.new(1, -164, 1, -56)
+    ElementsContainer.Position = UDim2.new(0, 152, 0, 46)
+    ElementsContainer.BackgroundTransparency = 1
+    ElementsContainer.Parent = MainWindow
+
+    -- Drag System Support for PC & Touch Screens
     local dragging, dragInput, dragStart, startPos
     TopBar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -97,10 +100,98 @@ function Gui:CreateBaseWindow(titleText)
         end
     end)
 
-    -- Trigger the intro animation right when it's built!
-    Animation:PopIn(MainWindow)
+    -- Loading Screen Setup
+    local Loader = Instance.new("Frame")
+    Loader.Size = UDim2.new(0, 320, 0, 180)
+    Loader.Position = UDim2.new(0.5, -160, 0.5, -90)
+    Loader.BackgroundColor3 = Theme.White
+    Loader.Parent = ScreenGui
 
-    return MainWindow, ContentFrame
+    local LoadCorner = Instance.new("UICorner")
+    LoadCorner.CornerRadius = UDim.new(0, 16)
+    LoadCorner.Parent = Loader
+
+    local Grad = Instance.new("UIGradient")
+    Grad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Theme.GradientStart), ColorSequenceKeypoint.new(1, Theme.GradientEnd)})
+    Grad.Rotation = 45
+    Grad.Parent = Loader
+
+    local LoadLabel = Instance.new("TextLabel")
+    LoadLabel.Size = UDim2.new(1, 0, 0, 40)
+    LoadLabel.Position = UDim2.new(0, 0, 0, 55)
+    LoadLabel.BackgroundTransparency = 1
+    LoadLabel.Text = "Pebble is waking up... :3"
+    LoadLabel.Font = Theme.Font
+    LoadLabel.TextSize = 18
+    LoadLabel.TextColor3 = Theme.TextDark
+    LoadLabel.Parent = Loader
+
+    local Track = Instance.new("Frame")
+    Track.Size = UDim2.new(0, 240, 0, 6)
+    Track.Position = UDim2.new(0.5, -120, 0, 115)
+    Track.BackgroundColor3 = Theme.White
+    Track.BackgroundTransparency = 0.4
+    Track.Parent = Loader
+    Instance.new("UICorner", Track).CornerRadius = UDim.new(1, 0)
+
+    local Bar = Instance.new("Frame")
+    Bar.Size = UDim2.new(0, 0, 1, 0)
+    Bar.BackgroundColor3 = Theme.TextDark
+    Bar.BorderSizePixel = 0
+    Bar.Parent = Track
+    Instance.new("UICorner", Bar).CornerRadius = UDim.new(1, 0)
+
+    local fill = game:GetService("TweenService"):Create(Bar, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 1, 0)})
+    fill:Play()
+    fill.Completed:Connect(function()
+        Animation:Fade(Loader, 0.3, {BackgroundTransparency = 1})
+        Animation:Fade(LoadLabel, 0.3, {TextTransparency = 1})
+        Animation:Fade(Track, 0.3, {BackgroundTransparency = 1})
+        local lastFade = Animation:Fade(Bar, 0.3, {BackgroundTransparency = 1})
+        
+        lastFade.Completed:Connect(function()
+            Loader:Destroy()
+            Animation:PopIn(MainWindow, UDim2.new(0, 470, 0, 320))
+        end)
+    end)
+
+    return MainWindow, ElementsContainer, TabSidebar
+end
+
+function Gui:CreateTabElements(name, TabSidebar, ElementsContainer, Theme, Animation)
+    local TabButton = Instance.new("TextButton")
+    TabButton.Name = name .. "_Tab"
+    TabButton.Size = UDim2.new(1, -12, 0, 34)
+    TabButton.BackgroundColor3 = Theme.White
+    TabButton.BackgroundTransparency = 1
+    TabButton.Text = "  " .. name
+    TabButton.Font = Theme.Font
+    TabButton.TextSize = 13
+    TabButton.TextColor3 = Theme.TextDark
+    TabButton.TextXAlignment = Enum.TextXAlignment.Left
+    TabButton.Parent = TabSidebar
+
+    local ButtonCorner = Instance.new("UICorner")
+    ButtonCorner.CornerRadius = UDim.new(0, 8)
+    ButtonCorner.Parent = TabButton
+
+    -- Scrolling Frame Panel for items belonging to this specific tab
+    local PageFrame = Instance.new("ScrollingFrame")
+    PageFrame.Name = name .. "_Page"
+    PageFrame.Size = UDim2.new(1, 0, 1, 0)
+    PageFrame.BackgroundTransparency = 1
+    PageFrame.BorderSizePixel = 0
+    PageFrame.ScrollBarThickness = 2
+    PageFrame.ScrollBarImageColor3 = Theme.GradientStart
+    PageFrame.Visible = false
+    PageFrame.Parent = ElementsContainer
+
+    local PageLayout = Instance.new("UIListLayout")
+    PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    PageLayout.Padding = UDim.new(0, 8)
+    PageLayout.Parent = PageFrame
+
+    return TabButton, PageFrame
 end
 
 return Gui

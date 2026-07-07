@@ -1,21 +1,80 @@
--- Main.lua
+-- main.lua
 local Pebble = {}
-local Gui = require(script.src.gui)
--- local Modules = require(script.src.modules) -- We'll fill this in next
+local BaseURL = "https://raw.githubusercontent.com/lumicb/Pebble/refs/heads/main/src/"
+
+local function fetchSource(fileName)
+    local success, content = pcall(function()
+        return game:HttpGet(BaseURL .. fileName)
+    end)
+    if not success or content:find("404: Not Found") then
+        warn("[Pebble Error] Failed to fetch source for: " .. fileName)
+        return nil
+    end
+    
+    local clv, err = loadstring(content)
+    if not clv then
+        warn("[Pebble Compile Error] " .. fileName .. ": " .. tostring(err))
+        return nil
+    end
+    
+    return clv()
+end
 
 function Pebble:Init(options)
     options = options or {}
-    local windowTitle = options.Name or "Pebble :3"
+    local uiName = options.Name or "Pebble Hub :3"
     
-    local MainWindow, ContentFrame = Gui:CreateBaseWindow(windowTitle)
+    -- Dynamically download modules into runtime memory
+    local Themes = fetchSource("themes.lua") or {}
+    local Animation = fetchSource("animation.lua") or {}
+    local Gui = fetchSource("gui.lua") or {}
+    local Modules = fetchSource("modules.lua") or {}
     
-    -- The object returned to the user to build items inside the window
-    local WindowAPI = {}
+    if not Gui.CreateBaseWindow then
+        error("[Pebble Fatal] Core GUI engine failed to load.")
+    end
     
-    -- When you build components in modules.lua, we hook them up here!
-    function WindowAPI:AddButton(config)
-        -- Example placeholder: Pass ContentFrame to modules layer
-        print("Button added: " .. (config.Name or "Default"))
+    -- Build the Window interface
+    local MainWindow, ElementsContainer, TabSidebar = Gui:CreateBaseWindow(uiName, Themes, Animation)
+    
+    local WindowAPI = {
+        CurrentTab = nil,
+        Tabs = {}
+    }
+    
+    function WindowAPI:CreateTab(tabName)
+        local TabButton, PageFrame = Gui:CreateTabElements(tabName, TabSidebar, ElementsContainer, Themes, Animation)
+        
+        -- Default to the first created tab being active
+        if not WindowAPI.CurrentTab then
+            WindowAPI.CurrentTab = PageFrame
+            PageFrame.Visible = true
+            TabButton.BackgroundTransparency = 0.85
+        end
+        
+        -- Hook click events to flip tab visibility sheets
+        TabButton.MouseButton1Click:Connect(function()
+            for _, page in pairs(WindowAPI.Tabs) do
+                page.Frame.Visible = false
+                page.Button.BackgroundTransparency = 1
+            end
+            PageFrame.Visible = true
+            TabButton.BackgroundTransparency = 0.85
+        end)
+        
+        local PageAPI = {}
+        
+        -- Mount element helpers from modules.lua dynamically
+        function PageAPI:AddButton(config)
+            return Modules:CreateButton(PageFrame, config, Themes, Animation)
+        end
+        
+        function PageAPI:AddToggle(config)
+            return Modules:CreateToggle(PageFrame, config, Themes, Animation)
+        end
+        
+        table.insert(WindowAPI.Tabs, { Button = TabButton, Frame = PageFrame })
+        return PageAPI
     end
     
     return WindowAPI
